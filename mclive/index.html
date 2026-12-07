@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <link rel="stylesheet" href="/STYLESHEET.css">
+    <title>MCLive - Videos every Saturday</title>
+    <style>
+      div.video-card {
+        background-color: #2e3609;
+        color: white;
+        text-align: center;
+        display: block;
+        padding: 12px;
+        margin: 6px;
+        border-radius: 24px;
+        min-width: 350px;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+      div.clip-card {
+        background-color: #22448f;
+        color: white;
+        text-align: center;
+        display: block;
+        padding: 12px;
+        margin: 6px;
+        border-radius: 24px;
+        min-width: 350px;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+      div.videos {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 12px;
+      }
+      .heart-btn {
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.1s ease;
+      }
+      .heart-btn:active {
+        transform: scale(1.2);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>MCLive - Minecraft videos</h1>
+    <h3>Want to be in my videos? Join my server: <code>MPO1-FDis.aternos.me</code> at</h3>
+    <h2><i id="start">Loading...</i> to <i id="end">Loading...</i></h2>
+    <br>
+    <h2>This server is in <i><u><b>Java Edition</b></u></i> only!</h2>
+    <br><br>
+
+    <h1>Videos</h1>
+
+    <div class="videos">
+
+      <div class="video-card">
+        <h2>Nov 14 2026 - <i>Next Video</i></h2>
+        <video width="320" height="180" controls>
+          <source src="" type="video/mp4">
+          Your browser does not support mp4 videos.
+        </video>
+      </div>
+
+      <div class="clip-card">
+        <h2>Nov 8 2026 (Clip) - <i>"Fastest Fall Ever"</i></h2>
+        <video width="320" height="180" controls>
+          <source src="https://cdn.medal.tv/ugcc/content/raw/rZBMwNO0QZte6QIPklYR6U8.mp4?auth=exp=1794177000~data=MTAyMjU5MDQwOCxuVGhhOTczODh0RlFxenRVZCxoQVhkZWx4MnQsMTAyMjU5MDQwOA~hmac=f12172577e807449665e6863cb0b69691c5949a982f8bf9d24df9b6e6efc9122&t=360p&c=202646&missing" type="video/mp4">
+          Your browser does not support mp4 videos.
+        </video>
+        <p style="font-size: 1.7em;">
+          <span style="color: #888888" id="heart2" class="heart-btn" onclick="heart(2);">❤</span>: 
+          <span id="hearts2">0</span>
+        </p>
+      </div>
+
+      <div class="video-card">
+        <h2>Nov 7 2026 - <i>"Preview"</i></h2>
+        <video width='320' style='border: none;'>
+          <source src="https://cdn.medal.tv/ugcc/content-social/4vwipiNINU7Hd0jTu7MBbg.mp4?auth=exp=1794544200~hmac=77692aa9181a8a732a0684e1c1542a2a52492f034f5a3d43c1dfe392ac6a2179" type="application/vnd.apple.mpegurl">
+          Your browser doesn't support MCLive videos
+        </video>
+        <p style="font-size: 1.7em;">
+          <span style="color: #888888" id="heart1" class="heart-btn" onclick="heart(1);">❤</span>: 
+          <span id="hearts1">0</span>
+        </p>
+      </div>
+
+    </div>
+
+    <script>
+      // 1. Handle Server Event Times
+      const startTime = new Date("2026-11-07T13:00:00-06:00");
+      const endTime = new Date("2026-11-07T14:30:00-06:00");
+      
+      const timeFormatter = new Intl.DateTimeFormat(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+
+      document.getElementById('start').textContent = timeFormatter.format(startTime);
+      document.getElementById('end').textContent = timeFormatter.format(endTime);
+
+      // 2. Database Connection Credentials
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ngj7vvgY5gYdw2uZeuPAgQ_Pv1RbTfr";
+      const BASE_URL = `https://sgkidgqvibjhgejnaevj.supabase.co/rest/v1/mclive_videos?apikey=${SUPABASE_PUBLISHABLE_KEY}`;
+
+      const localState = {
+        1: { hasLiked: false, totalLikes: 0 }
+      };
+
+      // 3. Fetch Initial Counts cleanly on page load
+      async function loadLikes() {
+        try {
+          const response = await fetch(BASE_URL, { method: "GET" });
+          if (!response.ok) throw new Error("GET request dropped");
+          
+          const data = await response.json();
+          data.forEach(video => {
+            if (localState[video.id]) {
+              localState[video.id].totalLikes = video.hearts;
+              
+              // Load historical choices directly out of local system cache memory
+              const savedUserChoice = localStorage.getItem(`mclive_liked_video_${video.id}`);
+              const heartElement = document.getElementById(`heart${video.id}`);
+              
+              if (savedUserChoice === "true") {
+                localState[video.id].hasLiked = true;
+                if (heartElement) heartElement.style.color = "#ff2e2e"; // Retain red state
+              }
+
+              const countElement = document.getElementById(`hearts${video.id}`);
+              if (countElement) countElement.textContent = video.hearts;
+            }
+          });
+        } catch (error) {
+          console.error("Load error:", error);
+        }
+      }
+
+      // 4. Update likes with local persistent caching rules
+      async function heart(id) {
+        const state = localState[id];
+        if (!state) return;
+
+        const heartElement = document.getElementById(`heart${id}`);
+        const countElement = document.getElementById(`hearts${id}`);
+
+        // Toggle numbers and visual styles locally
+        if (!state.hasLiked) {
+          state.totalLikes++;
+          state.hasLiked = true;
+          heartElement.style.color = "#ff2e2e";
+          localStorage.setItem(`mclive_liked_video_${id}`, "true"); // Cache verification
+        } else {
+          state.totalLikes--;
+          state.hasLiked = false;
+          heartElement.style.color = "#888888";
+          localStorage.removeItem(`mclive_liked_video_${id}`); // Wipe tracking token
+        }
+        countElement.textContent = state.totalLikes;
+
+        try {
+          const patchUrl = `${BASE_URL}&id=eq.${id}`;
+
+          const response = await fetch(patchUrl, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              "Prefer": "return=minimal"
+            },
+            body: JSON.stringify({ hearts: state.totalLikes })
+          });
+
+          if (!response.ok) {
+            const errorBody = await response.text();
+            throw new Error(`Server error: ${errorBody}`);
+          }
+        } catch (error) {
+          console.error("Save error:", error);
+          
+          // Fallback rollback configuration mapping if connection dies
+          if (state.hasLiked) {
+            state.totalLikes--;
+            state.hasLiked = false;
+            heartElement.style.color = "#888888";
+            localStorage.removeItem(`mclive_liked_video_${id}`);
+          } else {
+            state.totalLikes++;
+            state.hasLiked = true;
+            heartElement.style.color = "#ff2e2e";
+            localStorage.setItem(`mclive_liked_video_${id}`, "true");
+          }
+          countElement.textContent = state.totalLikes;
+          alert("Could not sync like status with backend database profile.");
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", loadLikes);
+    </script>
+  </body>
+</html>
