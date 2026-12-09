@@ -38,7 +38,7 @@
       document.getElementById("millinet-sign-in").addEventListener("click", async () => {
         try {
           const user = await millinetAuth.signIn();
-          localStorage.setItem("gamesLinkedMillinet", user)
+          localStorage.setItem("gamesLinkedMillinet", JSON.stringify(user))
           goToGame();
         } catch (error) {
           console.error("Millinet sign-in failed:", error.message);
