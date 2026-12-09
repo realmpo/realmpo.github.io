@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Sign In to play</title>
+    <script src="https://millinet-app.github.io/assets/js/millinet.js"></script>
+  </head>
+  <body style="background-color: blue; text-align: center; color: whitesmoke;">
+    <button onclick="window.location.href = '/'">← Back</button>
+    <br><br><br><br><br><br><br><br><br><br><br><br>
+    <h1>Sign in with Millinet to play!</h1>
+    <button id="millinet-sign-in" type="button" style="background-color: yellow; border-radius: 9px;">Sign in</button>
+    <script>
+      function goToGame() {
+        const gameAllowedList = ["townjoy"];
+        const gameID = new URLSearchParams(window.location.search).get("id");
+        if (gameAllowedList.includes(gameID)) {
+          window.location.href = "/games/play/" + gameID
+        } else {
+          document.body.innerHTML =  `
+          <br><br><br><br><br><br><br><br><br><br><br><br>
+          <h1>Error</h1>
+          <p>(404) Invalid Game ID. The game might have been deleted or moved.</p>
+        `
+        }
+      }
+      if (localStorage.getItem("gamesLinkedMillinet")) {
+        document.body.innerHTML =  `
+          <br><br><br><br><br><br><br><br><br><br><br><br>
+          <h1>Launching game</h1>
+          <p>Logged in. Might take a few seconds...</p>
+        `
+        goToGame();
+      }
+      const millinetAuth = Millinet.createAuthClient({
+        businessId: "f0f4f9a3-221e-4d88-84ef-41ce230b094e",
+      });
+
+      document.getElementById("millinet-sign-in").addEventListener("click", async () => {
+        try {
+          const user = await millinetAuth.signIn();
+          localStorage.setItem("gamesLinkedMillinet", user)
+          goToGame();
+        } catch (error) {
+          console.error("Millinet sign-in failed:", error.message);
+        }
+      });
+    </script>
+  </body>
+</html>
